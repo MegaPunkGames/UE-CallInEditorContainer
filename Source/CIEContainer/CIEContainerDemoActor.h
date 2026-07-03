@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include "CoreMinimal.h"
 #include "CallInEditorContainer.h"
 
 #include "CIEContainerDemoActor.generated.h"
@@ -9,47 +8,62 @@ class UObject;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogCIEContainerDemo, Log, All);
 
+UENUM()
+enum class ERandomEnum
+{
+	ValueOne = 0,
+	ValueTwo,
+	ValueThree,
+};
+
 UCLASS()
-class CIECONTAINER_API ACIEContainerDemoActor : public AActor
+class ACIEContainerDemoActor : public AActor
 {
 	GENERATED_BODY()
 
 public:
-	// Sets default values for this actor's properties
 	ACIEContainerDemoActor();
 
-protected:
-	// Called when the game starts or when spawned
-	virtual void BeginPlay() override;
-
 public:
-	// Called every frame
-	virtual void Tick(float DeltaTime) override;
-
-private:
-#if WITH_EDITORONLY_DATA
-	UPROPERTY(VisibleDefaultsOnly, Category="CIEContainer|SubCategory1|SubSubCat")
-	FCallInEditorContainer DemoContainer;
-	UPROPERTY(VisibleInstanceOnly, Category="CIEContainer|SubCategory1|SubSubCat", meta=(EditCondition = "!bEditCondition"))
-	FCallInEditorContainer DemoContainerDisabled;
-	UPROPERTY(VisibleAnywhere, Category="CIEContainer|SubCategory2|SubSubCat", meta=(DisplayAfter="bEditCondition", EditCondition = "bEditCondition && bCheckbox", EditConditionHides))
-	FCallInEditorContainer DemoContainer2;
+#if WITH_EDITOR
+	virtual bool CanEditChange(const FProperty* InProperty) const override;
 #endif
 
-	UPROPERTY(EditAnywhere, Category="CIEContainer|SubCategory2|SubSubCat")
-	bool bEditCondition;
-	UPROPERTY(EditAnywhere, Category="CIEContainer|SubCategory2|SubSubCat")
-	bool bCheckbox;
+private:
+	UPROPERTY(VisibleDefaultsOnly, Category="CIEContainer|SubCategory|Demo")
+	FCallInEditorContainer DemoContainer;
+	UPROPERTY(VisibleInstanceOnly, Category="CIEContainer|EditCondition", meta=(DisplayAfter="bEditCondition", EditCondition = "!bEditCondition"))
+	FCallInEditorContainer EditConditionContainer;
+	UPROPERTY(VisibleAnywhere, Category="CIEContainer|EditCondition", meta=(DisplayAfter="EnumProperty", EditCondition = "EnumProperty == ERandomEnum::ValueThree", EditConditionHides))
+	FCallInEditorContainer ComplexEditConditionContainer;
+	UPROPERTY(VisibleAnywhere, Category="CIEContainer|CanEditChange", meta=(DisplayAfter = "bCanEditChangeCondition"))
+	FCallInEditorContainer CanEditChangeContainer;
+/*	UPROPERTY(VisibleAnywhere, Category="CIEContainer|CanEditChange", meta=(DisplayAfter = "bCanEditChangeCondition", EditConditionHides))
+	FCallInEditorContainer CanEditChangeHidesContainer;*/
 
-	UFUNCTION(meta=(CallInEditorContainer="DemoContainer"))
+	UPROPERTY(EditAnywhere, Category="CIEContainer|EditCondition")
+	bool bEditCondition;
+	UPROPERTY(EditAnywhere, Category="CIEContainer|EditCondition")
+	ERandomEnum EnumProperty;
+
+	UPROPERTY(EditAnywhere, Category="CIEContainer|CanEditChange")
+	bool bCanEditChangeCondition;
+
+	UFUNCTION(DisplayName="DisplayName Support", meta=(Tooltip = "Button disabling on EditCondition", CallInEditorContainer="DemoContainer"))
 	void TestCallInContainer() const;
 
-	UFUNCTION(DisplayName="DisplayName Support", meta=(Tooltip = "Button disabling on EditCondition", CallInEditorContainer="DemoContainerDisabled"))
-	void TestCallInContainerDisabled() const;
+	UFUNCTION(meta=(CallInEditorContainer="EditConditionContainer"))
+	void TestEditConditionDisabled() const;
 
-	UFUNCTION(meta=(CallInEditorContainer="DemoContainer2"))
-	void TestCallInContainer2() const;
+	UFUNCTION(meta=(CallInEditorContainer="ComplexEditConditionContainer"))
+	void TestComplexEditCondition() const;
 
-	UFUNCTION(CallInEditor, Category="CIEContainer|SubCategory3|SubSubCat")
-	void BadCallInEditor() { }
+	UFUNCTION(meta=(CallInEditorContainer="CanEditChangeContainer"))
+	void CanEditChangeAction() const;
+
+	UFUNCTION(meta=(CallInEditorContainer="CanEditChangeHidesContainer"))
+	void CanEditChangeHiddenAction() const;
+
+	UFUNCTION(CallInEditor, Category="CIEContainer|BadDefaultBehaviour")
+	void BadCallInEditor() const { }
 };

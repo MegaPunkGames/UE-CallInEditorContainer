@@ -14,6 +14,9 @@
 #endif
 
 DEFINE_LOG_CATEGORY(LogCallInEditorContainer);
+static const FName CallInEditorMeta(TEXT("CallInEditor"));
+static const FName EditConditionMeta(TEXT("EditCondition"));
+static const FName EditConditionHidesMeta(TEXT("EditConditionHides"));
 
 TSharedRef<IPropertyTypeCustomization> FCallInEditorContainerDetails::MakeInstance()
 {
@@ -22,8 +25,6 @@ TSharedRef<IPropertyTypeCustomization> FCallInEditorContainerDetails::MakeInstan
 
 void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> PropertyHandle, FDetailWidgetRow& HeaderRow, IPropertyTypeCustomizationUtils& CustomizationUtils)
 {
-    static const FName CallInEditorMeta(TEXT("CallInEditor"));
-
     TArray<UObject*> OuterObjects;
     PropertyHandle->GetOuterObjects(OuterObjects);
 
@@ -32,19 +33,23 @@ void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> 
 
     const FString ThisPropertyName = PropertyHandle->GetProperty()->GetNameCPP();
     const UClass* CurrentClass = PropertyHandle->GetOuterBaseClass();
-    TSharedRef<SWrapBox> ButtonBox = SNew(SWrapBox).UseAllottedSize(true);
     
     // Validate and warn if EditCondition is not supported for button disabling. See https://github.com/MegaPunkGames/UE-CallInEditorContainer/issues/3
-    bool bNegateTemp;
-    const FBoolProperty* EditConditionPropertyTemp = PropertyCustomizationHelpers::GetEditConditionProperty(PropertyHandle->GetProperty(), bNegateTemp);
-    const FString& EditCondition = PropertyHandle->GetMetaData(TEXT("EditCondition"));
-    const bool EditConditionHides = PropertyHandle->GetBoolMetaData(TEXT("EditConditionHides"));
-    if (!EditCondition.IsEmpty() && !EditConditionHides && EditConditionPropertyTemp == nullptr)
-    {
-        UE_LOG(LogCallInEditorContainer, Warning, TEXT("Invalid EditCondition. CallInEditorContainer only supports basic bool type edit conditions. Button will always be enable, you should use EditConditionHides to hide it instead."));
-    }
+    bool bNegate;
+    const FString& EditCondition = PropertyHandle->GetMetaData(EditConditionMeta);
+    const bool bEditConditionHides = PropertyHandle->GetBoolMetaData(EditConditionHidesMeta);
+    const FBoolProperty* EditConditionProperty = PropertyCustomizationHelpers::GetEditConditionProperty(PropertyHandle->GetProperty(), bNegate);
 
-    while(CurrentClass != UObject::StaticClass())
+    // We can hide if we used CanEditChange to determine editability whereas a complex EditCondition are unreliable
+    // TODO: Disabled as it leaves an empty row and we haven't found a way to hook up the view refresh when it's not visible.
+    const bool bCanHide = false; //EditConditionProperty == nullptr && bEditConditionHides;
+
+    // Complex EditCondition are unreliable because we have no way of evaluating the expression so warn of bad output
+    UE_CLOG(!bCanHide && !EditCondition.IsEmpty() && !bEditConditionHides && EditConditionProperty == nullptr, LogCallInEditorContainer, Warning,
+            TEXT("Unsupported EditCondition on '%s'. CallInEditorContainer does not support disabling the function button with complex EditCondition expressions. Button will always be enabled, you should use CanEditChange instead. You can also use EditConditionHides to hide it instead."), *PropertyHandle->GetProperty()->GetNameCPP());
+
+    TSharedRef<SWrapBox> ButtonBox = SNew(SWrapBox).PreferredSize(0);
+    while(CurrentClass != nullptr && CurrentClass != UObject::StaticClass())
     {
         TArray<FName> FunctionNames;
 
@@ -62,7 +67,7 @@ void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> 
             const bool bIsCallInEditor = Function->GetBoolMetaData(CallInEditorMeta);
             if (bIsCallInEditor)
             {
-				UE_LOG(LogCallInEditorContainer, Warning, TEXT("CallInEditorContainer function '%s' is marked as CallInEditor. This will lead to a duplicated button in the Details panel. You should remove the CallInEditor attribute."), *FunctionName.ToString());
+                UE_LOG(LogCallInEditorContainer, Warning, TEXT("CallInEditorContainer function '%s' is marked as CallInEditor. This will lead to a duplicated button in the Details panel. You should remove the CallInEditor attribute."), *FunctionName.ToString());
             }
 
     #if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5)
@@ -76,53 +81,56 @@ void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> 
                 ButtonToolTip = ButtonLabel;
             }
 
+            TSharedRef<SButton> FunctionButton = SNew(SButton)
+                .Text(ButtonLabel)
+                .ToolTipText(ButtonToolTip)
+                .HAlign(HAlign_Center)
+                .VAlign(VAlign_Center)
+                .OnClicked_Lambda([OuterObjects, Function, bIsCallInEditor]()
+                {
+                    // We need to make the function CallInEditor to execute it.
+                    if (!bIsCallInEditor)
+                        Function->SetMetaData(CallInEditorMeta, TEXT("true"));
+
+                    // Call on all selected objects
+                    for (UObject* Owner : OuterObjects)
+                    {
+                        Owner->ProcessEvent(Function, nullptr);
+                    }
+
+                    // Reset state
+                    if (!bIsCallInEditor)
+                        Function->SetMetaData(CallInEditorMeta, TEXT("false"));
+
+                    return FReply::Handled();
+                });
+            
+            if (bCanHide)
+            {
+                FunctionButton->SetVisibility(TAttribute<EVisibility>::CreateLambda([PropertyHandle, OuterObjects] ()
+                    {
+                        return IsSelectionEditable(PropertyHandle, OuterObjects) ? EVisibility::Visible : EVisibility::Collapsed;
+                    }));
+            }
+            else
+            {
+                FunctionButton->SetEnabled(TAttribute<bool>::CreateLambda([PropertyHandle, OuterObjects] ()
+                    {
+                        return IsSelectionEditable(PropertyHandle, OuterObjects);
+                    }));
+            }
+
             ButtonBox->AddSlot()
-                .Padding(0.0f, 0.0f, 5.0f, 3.0f)
+                .Padding(5.0f, 3.0f)
                 [
-                    SNew(SButton)
-                        .Text(ButtonLabel)
-                        .ToolTipText(ButtonToolTip)
-                        .HAlign(HAlign_Center)
-                        .VAlign(VAlign_Center)
-                        .IsEnabled_Lambda([OuterObjects, PropertyHandle] ()
-                            {
-                                bool bEditable = true; // Default
-                                bool bNegate;
-                                FBoolProperty* EditConditionProperty = PropertyCustomizationHelpers::GetEditConditionProperty(PropertyHandle->GetProperty(), bNegate);
-                                if (EditConditionProperty)
-                                {
-                                    const void* ValuePtr = EditConditionProperty->ContainerPtrToValuePtr<uint8>(OuterObjects[0]);
-                                    bEditable = EditConditionProperty->GetPropertyValue(ValuePtr);
-                                    if (bNegate)
-                                        bEditable = !bEditable;
-                                }
-
-                                return bEditable;
-                            })
-                        .OnClicked_Lambda([OuterObjects, Function, bIsCallInEditor] ()
-                            {
-                                // We need to make the function CallInEditor to execute it.
-                                if (!bIsCallInEditor)
-                                    Function->SetMetaData(CallInEditorMeta, TEXT("true"));
-
-                                // Call on all selected objects
-                                for (UObject* Owner : OuterObjects)
-                                {
-                                    Owner->ProcessEvent(Function, nullptr);
-                                }
-
-                                if (!bIsCallInEditor)
-                                    Function->SetMetaData(CallInEditorMeta, TEXT("false"));
-
-                                return FReply::Handled();
-
-                            })
+                    FunctionButton
                 ];
         }
 
         CurrentClass = CurrentClass->GetSuperClass();
     }
 
+    // Add to header
     HeaderRow
     [
         ButtonBox
@@ -131,4 +139,43 @@ void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> 
 
 void FCallInEditorContainerDetails::CustomizeChildren(TSharedRef<IPropertyHandle> PropertyHandle, IDetailChildrenBuilder& ChildBuilder, IPropertyTypeCustomizationUtils& CustomizationUtils)
 {
+}
+
+bool FCallInEditorContainerDetails::IsSelectionEditable(TSharedRef<IPropertyHandle> PropertyHandle, const TArray<UObject*>& OuterObjects)
+{
+    bool bNegate;
+    const bool bHasEditCondition = !PropertyHandle->GetMetaData(EditConditionMeta).IsEmpty();
+    const FBoolProperty* EditConditionProperty = PropertyCustomizationHelpers::GetEditConditionProperty(PropertyHandle->GetProperty(), bNegate);
+
+    for (UObject* CurrentOuter : OuterObjects)
+    {
+        if (!IsValid(CurrentOuter))
+            continue;
+
+        bool bEditable = true;
+
+        if (EditConditionProperty)
+        {
+            const void* ValuePtr = EditConditionProperty->ContainerPtrToValuePtr<uint8>(CurrentOuter);
+            if (ValuePtr != nullptr)
+            {
+                bEditable = EditConditionProperty->GetPropertyValue(ValuePtr);
+
+                if (bNegate)
+                    bEditable = !bEditable;
+            }
+        }
+        else if (!bHasEditCondition) // Do not evaluate CanEditChange when there is an EditCondition because it could be a complex expression
+        {
+            // We cannot create the property chain (private API), but we can use the FProperty version of CanEditChange
+            bEditable = CurrentOuter->CanEditChange(PropertyHandle->GetProperty());
+        }
+
+        if (!bEditable)
+        {
+            return false;
+        }
+    }
+
+    return true;
 }

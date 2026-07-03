@@ -8,11 +8,21 @@ public class CIEContainer : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 	
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" });
+		PublicDependencyModuleNames.AddRange(new string[]
+			{
+				"Core",
+				"CoreUObject",
+				"Engine",
+				"InputCore",
+				"CallInEditorContainer"
+			});
 
 		if (Target.bBuildEditor)
 		{
-			PrivateDependencyModuleNames.AddRange(new string[] { "CallInEditorContainerEditor" });
+			PrivateDependencyModuleNames.AddRange(new string[]
+				{
+					"CallInEditorContainerEditor"
+				});
 		}
 	}
 }

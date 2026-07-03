@@ -29,7 +29,7 @@ for /F "eol=; tokens=1,2 delims=," %%i in (%versionFile%) do (
 	)
 )
 
-call ChangeUETarget.bat !earliestVersion!
+call ChangeUETarget.bat %earliestVersion%
 
 goto end
 

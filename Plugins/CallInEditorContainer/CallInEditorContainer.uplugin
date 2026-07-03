@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
 	"Version": 1,
-	"VersionName": "1.1.1",
+	"VersionName": "1.3.0",
 	"FriendlyName": "CallInEditorContainer",
 	"Description": "Customization helper to add CallInEditor buttons nested under subcategories in the editor.",
 	"Category": "Engine Tools",
@@ -17,6 +17,12 @@
 	"Plugins": [
 	],
 	"Modules": [
+		{
+			"Name": "CallInEditorContainer",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux", "IOS", "Android" ]
+		},
 		{
 			"Name": "CallInEditorContainerEditor",
 			"Type": "Editor",
