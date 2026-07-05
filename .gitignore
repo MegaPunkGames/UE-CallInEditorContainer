@@ -1,6 +1,9 @@
 # Visual Studio 2015 user specific files
 .vs/
 
+# Resharper files
+*.DotSettings.user
+
 # Compiled Object files
 *.slo
 *.lo
@@ -78,3 +81,4 @@ Package
 
 # Keep MDMetaDataEditor instructions within plugin folder
 Plugins/MDMetaDataEditor
+
