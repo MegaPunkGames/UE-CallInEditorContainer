@@ -1,10 +1,9 @@
-// Copyright 2023-2026 - MegaPunk Games Inc. - All Rights Reserved
+// Copyright 2026 - MegaPunk Games Inc. - All Rights Reserved
 
 
 #pragma once
 
-#include "CoreMinimal.h"
-
+#include "Modules/ModuleInterface.h"
 
 class FCallInEditorContainerEditorModule : public IModuleInterface
 {

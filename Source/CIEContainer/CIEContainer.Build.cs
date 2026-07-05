@@ -16,13 +16,5 @@ public class CIEContainer : ModuleRules
 				"InputCore",
 				"CallInEditorContainer"
 			});
-
-		if (Target.bBuildEditor)
-		{
-			PrivateDependencyModuleNames.AddRange(new string[]
-				{
-					"CallInEditorContainerEditor"
-				});
-		}
 	}
 }

@@ -1,7 +1,7 @@
-// Copyright 2023-2026 - MegaPunk Games Inc. - All Rights Reserved
+// Copyright 2026 - MegaPunk Games Inc. - All Rights Reserved
 
 
 #include "CallInEditorContainerModule.h"
+#include "Modules/ModuleManager.h"
 
-IMPLEMENT_MODULE(FCallInEditorContainerModule, CallInEditorContainer );
-
+IMPLEMENT_MODULE(FDefaultModuleImpl, CallInEditorContainer);
