@@ -21,11 +21,11 @@ public:
     virtual void CustomizeChildren(TSharedRef<IPropertyHandle> PropertyHandle, IDetailChildrenBuilder& ChildBuilder, IPropertyTypeCustomizationUtils& CustomizationUtils) override;
     
 private:
-    static TSharedRef<SWrapBox> CreateFunctionListWrapBox(const TSharedRef<IPropertyHandle>& PropertyHandle, TArray<UObject*> OuterObjects);
+    static bool IsHiddenInContext(const TSharedRef<IPropertyHandle>& PropertyHandle, TArray<UObject*> OuterObjects);
     static bool IsHiddenManually(const TSharedRef<IPropertyHandle>& PropertyHandle);
     static bool IsSelectionEditable(const TSharedRef<IPropertyHandle>& PropertyHandle, const TArray<UObject*>& OuterObjects);
 
-    bool IsHiddenInContext(const TSharedRef<IPropertyHandle>& PropertyHandle, TArray<UObject*> OuterObjects);
+    static TSharedRef<SWrapBox> CreateFunctionListWrapBox(const TSharedRef<IPropertyHandle>& PropertyHandle, TArray<UObject*> OuterObjects);
 
     friend class FCallInEditorContainerEditConditionTrackerBuilder;
 };

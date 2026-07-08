@@ -1,6 +1,5 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright 2026 - MegaPunk Games Inc. - All Rights Reserved
 
-using EpicGames.Core;
 using UnrealBuildTool;
 
 public class CIEContainerEditorTarget : TargetRules
@@ -10,5 +9,7 @@ public class CIEContainerEditorTarget : TargetRules
 		Type = TargetType.Editor;
 		DefaultBuildSettings = BuildSettingsVersion.Latest;
 		IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
+
+		ExtraModuleNames.AddRange( new[] { "CIEContainer" } );
 	}
 }

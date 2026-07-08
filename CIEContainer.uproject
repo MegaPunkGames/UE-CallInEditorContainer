@@ -1,23 +1,23 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.1",
+	"EngineAssociation": "5.3",
 	"Category": "",
 	"Description": "",
 	"Plugins": [
 		{
 			"Name": "CallInEditorContainer",
 			"Enabled": true
+		},
+		{
+			"Name": "StructUtils",
+			"Enabled": true
 		}
+
 	],
 	"Modules": [
 		{
 			"Name": "CIEContainer",
 			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		},
-		{
-			"Name": "CIEContainerEditor",
-			"Type": "Editor",
 			"LoadingPhase": "Default"
 		}
 	]

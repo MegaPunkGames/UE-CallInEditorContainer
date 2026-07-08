@@ -13,8 +13,8 @@ ACIEContainerDemoActor::ACIEContainerDemoActor()
 #if WITH_EDITOR
 bool ACIEContainerDemoActor::CanEditChange(const FProperty* InProperty) const
 {
-    if (InProperty->GetName() == GET_MEMBER_NAME_CHECKED(ACIEContainerDemoActor, CanEditChangeContainer) ||
-        InProperty->GetName() == GET_MEMBER_NAME_CHECKED(ACIEContainerDemoActor, CanEditChangeHidesContainer))
+    if (InProperty->GetFName() == GET_MEMBER_NAME_CHECKED(ACIEContainerDemoActor, CanEditChangeContainer) ||
+        InProperty->GetFName() == GET_MEMBER_NAME_CHECKED(ACIEContainerDemoActor, CanEditChangeHidesContainer))
     {
         return bCanEditChangeCondition;
     }

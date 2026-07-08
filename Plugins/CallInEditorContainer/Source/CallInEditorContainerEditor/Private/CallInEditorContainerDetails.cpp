@@ -43,17 +43,6 @@ void FCallInEditorContainerDetails::CustomizeHeader(TSharedRef<IPropertyHandle> 
     // Nothing to show
     if (OuterObjects.Num() == 0)
         return;
-    
-    // Validate and warn if EditCondition is not supported for button disabling. See https://github.com/MegaPunkGames/UE-CallInEditorContainer/issues/3
-    const FString& EditCondition = PropertyHandle->GetMetaData(EditConditionMeta);
-    const bool bEditConditionHides = PropertyHandle->GetBoolMetaData(EditConditionHidesMeta);
-    FProperty* Property = PropertyHandle->GetProperty();
-    bool bNegate;
-    const FBoolProperty* EditConditionProperty = PropertyCustomizationHelpers::GetEditConditionProperty(Property, bNegate);
-
-    // Complex EditCondition are unreliable because we have no way of evaluating the expression so warn of bad output
-    UE_CLOG(!EditCondition.IsEmpty() && !bEditConditionHides && EditConditionProperty == nullptr, LogCallInEditorContainer, Warning,
-            TEXT("Unsupported EditCondition on '%s'. CallInEditorContainer does not support disabling the function button with complex EditCondition expressions. Button will always be enabled, you should use CanEditChange instead. You can also use EditConditionHides to hide it instead."), *PropertyHandle->GetProperty()->GetNameCPP());
 
     // Customization is requested for InstanceOnly containers, so we need to validate that we are actually visible in the context of a CDO
     if (IsHiddenInContext(PropertyHandle, OuterObjects))
@@ -79,7 +68,7 @@ void FCallInEditorContainerDetails::CustomizeChildren(TSharedRef<IPropertyHandle
     // Nothing to show
     if (OuterObjects.Num() == 0)
         return;
-    
+
     // Customization is requested for InstanceOnly containers, so we need to validate that we are actually visible in the context of a CDO
     if (IsHiddenInContext(PropertyHandle, OuterObjects))
         return;
@@ -146,7 +135,7 @@ TSharedRef<SWrapBox> FCallInEditorContainerDetails::CreateFunctionListWrapBox(co
     const UClass* CurrentClass = PropertyHandle->GetOuterBaseClass();
     TSharedRef<SWrapBox> ButtonBox = SNew(SWrapBox);
 
-    while(CurrentClass != nullptr && CurrentClass != UObject::StaticClass())
+    while (CurrentClass != nullptr && CurrentClass != UObject::StaticClass())
     {
         TArray<FName> FunctionNames;
 
@@ -201,7 +190,7 @@ TSharedRef<SWrapBox> FCallInEditorContainerDetails::CreateFunctionListWrapBox(co
 
                     return FReply::Handled();
                 })
-                .IsEnabled_Lambda([PropertyHandle, OuterObjects] ()
+                .IsEnabled_Lambda([PropertyHandle, OuterObjects]()
                 {
                     return IsSelectionEditable(PropertyHandle, OuterObjects);
                 });
@@ -259,7 +248,7 @@ void FCallInEditorContainerEditConditionTrackerBuilder::GenerateChildContent(IDe
 FName FCallInEditorContainerEditConditionTrackerBuilder::GetName() const
 {
     static const FName Name("CallInEditorContainerEditConditionTrackerBuilder");
-    return Name;	
+    return Name;
 }
 
 void FCallInEditorContainerEditConditionTrackerBuilder::Tick(float DeltaTime)

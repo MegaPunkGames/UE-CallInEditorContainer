@@ -1,7 +1,6 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+// Copyright 2026 - MegaPunk Games Inc. - All Rights Reserved
 
 using UnrealBuildTool;
-using System.Collections.Generic;
 
 public class CIEContainerTarget : TargetRules
 {
