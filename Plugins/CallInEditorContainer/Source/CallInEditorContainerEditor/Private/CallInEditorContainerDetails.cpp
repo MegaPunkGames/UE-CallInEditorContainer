@@ -133,7 +133,7 @@ TSharedRef<SWrapBox> FCallInEditorContainerDetails::CreateFunctionListWrapBox(co
 {
     const FString ThisPropertyName = PropertyHandle->GetProperty()->GetNameCPP();
     const UClass* CurrentClass = PropertyHandle->GetOuterBaseClass();
-    TSharedRef<SWrapBox> ButtonBox = SNew(SWrapBox);
+    TSharedRef<SWrapBox> ButtonBox = SNew(SWrapBox).Orientation(Orient_Horizontal).UseAllottedSize(true);
 
     while (CurrentClass != nullptr && CurrentClass != UObject::StaticClass())
     {
