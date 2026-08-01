@@ -9,6 +9,7 @@
 #include "PropertyCustomizationHelpers.h"
 #include "Widgets/Layout/SWrapBox.h"
 #include "Misc/EngineVersionComparison.h"
+#include "CIECConstants.h"
 
 #if UE_VERSION_OLDER_THAN(5, 5, 0)
 #include "K2Node_CallFunction.h"
@@ -17,10 +18,6 @@
 #endif
 
 DEFINE_LOG_CATEGORY(LogCallInEditorContainer);
-static const FName CallInEditorMeta(TEXT("CallInEditor"));
-static const FName EditConditionMeta(TEXT("EditCondition"));
-static const FName EditConditionHidesMeta(TEXT("EditConditionHides"));
-static const FName CallInEditorContainerMeta(TEXT("CallInEditorContainer"));
 
 #define LOCTEXT_NAMESPACE "CallInEditorContainerEditor"
 

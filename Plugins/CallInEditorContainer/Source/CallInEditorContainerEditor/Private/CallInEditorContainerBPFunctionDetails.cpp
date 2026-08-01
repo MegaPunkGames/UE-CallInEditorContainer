@@ -1,0 +1,169 @@
+﻿// Copyright 2025-2026 - MegaPunk Games Inc. - All Rights Reserved
+
+
+#include "CallInEditorContainerBPFunctionDetails.h"
+
+#include "BlueprintEditorModule.h"
+#include "CallInEditorContainer.h"
+#include "DetailCategoryBuilder.h"
+#include "DetailLayoutBuilder.h"
+#include "DetailWidgetRow.h"
+#include "K2Node_FunctionEntry.h"
+#include "CIECConstants.h"
+
+TSharedPtr<IDetailCustomization> FCallInEditorContainerBPFunctionDetails::MakeInstance(TSharedPtr<IBlueprintEditor> BlueprintEditor)
+{
+    const TArray<UObject*>* Objects = (BlueprintEditor.IsValid() ? BlueprintEditor->GetObjectsCurrentlyBeingEdited() : nullptr);
+    if (Objects != nullptr && Objects->Num() == 1)
+    {
+        if (UBlueprint* Blueprint = Cast<UBlueprint>((*Objects)[0]))
+        {
+            return MakeShared<FCallInEditorContainerBPFunctionDetails>(BlueprintEditor, MakeWeakObjectPtr(Blueprint));
+        }
+    }
+
+    return nullptr;
+}
+
+void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuilder& InDetailBuilder)
+{
+    DetailBuilder = &InDetailBuilder;
+
+    TArray<TWeakObjectPtr<UObject>> EditedFunctions;
+    InDetailBuilder.GetObjectsBeingCustomized(EditedFunctions);
+    if (EditedFunctions.Num() != 1)
+        return;
+
+    UObject* EditedFunction = EditedFunctions[0].Get();
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode(EditedFunction);
+    if (FunctionNode == nullptr)
+        return;
+    
+    FKismetUserDeclaredFunctionMetadata& FunctionMetadata = FunctionNode->MetaData;
+    FString CurrentContainerName;
+    if (FunctionMetadata.HasMetaData(CallInEditorContainerMeta))
+    {
+        CurrentContainerName = FunctionMetadata.GetMetaData(CallInEditorContainerMeta);
+    }
+
+    TSharedPtr<FContainerListItem> Selection = BuildContainerNamesList(CurrentContainerName);
+    auto GetItemWidget = [] (TSharedPtr<FContainerListItem> ContainerListItem)
+    {
+        return SNew(STextBlock)
+            .Text(FText::FromString(ContainerListItem->ContainerName))
+            .ColorAndOpacity(ContainerListItem->GetRenderColor());
+    };
+
+    IDetailCategoryBuilder& CIECCategory = InDetailBuilder.EditCategory("CallInEditorContainer");
+    CIECCategory.AddCustomRow(FText::FromString(TEXT("CallInEditorContainer")))
+        .NameContent()
+        [
+            SNew(STextBlock)
+                .Font(IDetailLayoutBuilder::GetDetailFont())
+                .Text(FText::FromString(TEXT("Function Container")))
+                .ToolTipText(FText::FromString(TEXT("Container within which to put this function's button.")))
+        ]
+        .ValueContent()
+        [
+            SNew(SComboBox<TSharedPtr<FContainerListItem>>)
+                .OptionsSource(&ContainerNames)
+                .InitiallySelectedItem(Selection)
+                .OnGenerateWidget_Lambda(GetItemWidget)
+                .OnSelectionChanged(this, &FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged)
+                    [
+                        GetItemWidget(Selection)
+                    ]
+        ];
+}
+
+TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildContainerNamesList(const FString& CurrentContainerName)
+{
+    static const UScriptStruct* ContainerPropertyStruct = FCallInEditorContainer::StaticStruct();
+    TSharedPtr<FContainerListItem> NoContainerItem = MakeShared<FContainerListItem>(TEXT("[None]"), true);
+
+    ContainerNames.Reset();
+    ContainerNames.Add(NoContainerItem); // Default/None is always Index 0
+        
+    TSharedPtr<FContainerListItem> Selection;
+    const UClass* CurrentClass = Blueprint->GeneratedClass;
+    while(CurrentClass != nullptr)
+    {
+        const FField* CurrentProperty = CurrentClass->ChildProperties;
+        while (CurrentProperty != nullptr)
+        {
+            const FStructProperty* StructProperty = CastField<FStructProperty>(CurrentProperty);
+            if (StructProperty != nullptr && StructProperty->Struct == ContainerPropertyStruct)
+            {
+                const FString CurrentPropertyName = CurrentProperty->GetName();
+                ContainerNames.Add(MakeShared<FContainerListItem>(CurrentPropertyName));
+
+                // Is current selection?
+                if (CurrentContainerName == CurrentPropertyName)
+                {
+                    Selection = ContainerNames.Last();
+                }
+            }
+
+            CurrentProperty = CurrentProperty->Next;
+        }
+
+        CurrentClass = CurrentClass->GetSuperClass();
+    }
+
+    if (CurrentContainerName.IsEmpty())
+    {
+        // We have no container at this time, select [None]
+        Selection = NoContainerItem;
+    }
+    else if (!Selection.IsValid())
+    {
+        // We did not find our current value, add it to the list and select it. This can happen is a container was removed.
+        Selection = MakeShared<FContainerListItem>(FString::Printf(TEXT("%s"), *CurrentContainerName), false);
+        ContainerNames.Add(Selection);
+    }
+
+    return Selection;
+}
+
+UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode(UObject* EditedFunction)
+{
+    UEdGraph* FunctionGraph = Cast<UEdGraph>(EditedFunction);
+    if (FunctionGraph != nullptr)
+    {
+        for (UEdGraphNode* Node : FunctionGraph->Nodes)
+        {
+            UK2Node_FunctionEntry* FunctionNode = Cast<UK2Node_FunctionEntry>(Node);
+            if (FunctionNode != nullptr)
+                return FunctionNode;
+        }
+    }
+
+    return nullptr;
+}
+
+void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TSharedPtr<FContainerListItem> SelectedContainer, ESelectInfo::Type SelectInfo) const
+{
+    if (DetailBuilder == nullptr)
+        return;
+
+    TArray<TWeakObjectPtr<UObject>> EditedFunctions;
+    DetailBuilder->GetObjectsBeingCustomized(EditedFunctions);
+    if (EditedFunctions.Num() != 1)
+        return;
+
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode(EditedFunctions[0].Get());
+    if (FunctionNode == nullptr)
+        return;
+
+    if (SelectedContainer == ContainerNames[0])
+    {
+        // None selected
+        FunctionNode->MetaData.RemoveMetaData(CallInEditorContainerMeta);
+    }
+    else
+    {
+        FunctionNode->MetaData.SetMetaData(CallInEditorContainerMeta, SelectedContainer->ContainerName);
+    }
+
+    DetailBuilder->ForceRefreshDetails();
+}

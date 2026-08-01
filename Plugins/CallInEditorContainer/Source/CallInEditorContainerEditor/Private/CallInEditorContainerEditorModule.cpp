@@ -3,12 +3,16 @@
 
 #include "CallInEditorContainerEditorModule.h"
 
+#include "BlueprintEditorModule.h"
 #include "CallInEditorContainerDetails.h"
+#include "CallInEditorContainerBPFunctionDetails.h"
+#include "K2Node_FunctionEntry.h"
 #include "Modules/ModuleManager.h"
 
 IMPLEMENT_MODULE(FCallInEditorContainerEditorModule, CallInEditorContainerEditor );
 
 const FName PropertyEditorModuleName("PropertyEditor");
+const FName BlueprintEditorModuleName("Kismet");
 
 void FCallInEditorContainerEditorModule::StartupModule()
 {
@@ -21,12 +25,12 @@ void FCallInEditorContainerEditorModule::StartupModule()
 
 void FCallInEditorContainerEditorModule::ShutdownModule()
 {
+    // Unregister all structures
     if (FModuleManager::Get().IsModuleLoaded(PropertyEditorModuleName))
     {
         FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(PropertyEditorModuleName);
     
-        // Unregister all structures
-        for (auto It = RegisteredPropertyTypes.CreateConstIterator(); It; ++It)
+        for (TSet<FName>::TConstIterator It = RegisteredPropertyTypes.CreateConstIterator(); It; ++It)
         {
             if(It->IsValid())
             {
@@ -34,7 +38,23 @@ void FCallInEditorContainerEditorModule::ShutdownModule()
             }
         }
 
+        RegisteredPropertyTypes.Reset();
         PropertyModule.NotifyCustomizationModuleChanged();
+    }
+    
+    // Unregister all functions
+    if (FModuleManager::Get().IsModuleLoaded(PropertyEditorModuleName))
+    {
+        FBlueprintEditorModule* BlueprintEditorModule = FModuleManager::GetModulePtr<FBlueprintEditorModule>(BlueprintEditorModuleName);
+        if (BlueprintEditorModule != nullptr)
+        {
+            for (auto It = RegisteredFunctionHandles.CreateConstIterator(); It; ++It)
+            {
+                BlueprintEditorModule->UnregisterFunctionCustomization(It.Key(), It.Value());
+            }
+        }
+
+        RegisteredFunctionHandles.Reset();
     }
 }
 
@@ -47,17 +67,31 @@ void FCallInEditorContainerEditorModule::OnPostEngineInit()
 #endif
 
     RegisterCustomPropertyTypeLayout(TEXT("CallInEditorContainer"), FOnGetPropertyTypeCustomizationInstance::CreateStatic(&FCallInEditorContainerDetails::MakeInstance));
+    RegisterFunctionCustomization(UK2Node_FunctionEntry::StaticClass(), FOnGetFunctionCustomizationInstance::CreateStatic(&FCallInEditorContainerBPFunctionDetails::MakeInstance));
 }
 
 void FCallInEditorContainerEditorModule::RegisterCustomPropertyTypeLayout(FName PropertyTypeName, const FOnGetPropertyTypeCustomizationInstance& PropertyTypeLayoutDelegate)
 {
     check(PropertyTypeName != NAME_None);
 
-    RegisteredPropertyTypes.Add(PropertyTypeName);
-
     if (FModuleManager::Get().IsModuleLoaded(PropertyEditorModuleName))
     {
         FPropertyEditorModule& PropertyModule = FModuleManager::GetModuleChecked<FPropertyEditorModule>(PropertyEditorModuleName);
+
         PropertyModule.RegisterCustomPropertyTypeLayout(PropertyTypeName, PropertyTypeLayoutDelegate);
+        RegisteredPropertyTypes.Add(PropertyTypeName);
+    }
+}
+
+void FCallInEditorContainerEditorModule::RegisterFunctionCustomization(UClass* FunctionClass, const FOnGetFunctionCustomizationInstance& Delegate)
+{
+    check(FunctionClass != nullptr);
+
+    if (FModuleManager::Get().IsModuleLoaded(PropertyEditorModuleName))
+    {
+        FBlueprintEditorModule& BlueprintEditorModule = FModuleManager::GetModuleChecked<FBlueprintEditorModule>(BlueprintEditorModuleName);
+
+        FDelegateHandle FunctionCustomizationHandle = BlueprintEditorModule.RegisterFunctionCustomization(FunctionClass, Delegate);
+        RegisteredFunctionHandles.Add(FunctionClass, FunctionCustomizationHandle);
     }
 }

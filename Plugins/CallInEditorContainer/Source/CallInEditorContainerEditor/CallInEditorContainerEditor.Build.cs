@@ -29,6 +29,7 @@ public class CallInEditorContainerEditor : ModuleRules
                 "InputCore",
                 "MessageLog",
                 "ToolWidgets",
+                "CallInEditorContainer",
             }
         );
     }
