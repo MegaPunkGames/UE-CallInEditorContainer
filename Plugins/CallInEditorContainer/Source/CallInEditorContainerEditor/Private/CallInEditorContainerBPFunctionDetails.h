@@ -35,6 +35,7 @@ private:
     UK2Node_FunctionEntry* GetFunctionNode() const;
     TSharedPtr<FContainerListItem> BuildContainerNamesList(const FString& CurrentContainerName);
 
+    bool HasConflictingCallInEditor() const;
     void SetContainerValue(UK2Node_FunctionEntry* FunctionNode, const FString& Value);
     void OnContainerSelectionChanged(TSharedPtr<FContainerListItem> ContainerName, ESelectInfo::Type SelectInfo);
 

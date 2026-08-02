@@ -161,69 +161,76 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
         ]
         .ValueContent()
         [
-            // SNumericEntryBox doesn't show a background unless it has a value, so display a non-interactive one
-            SNew(SOverlay)
-                +SOverlay::Slot()
-                    .HAlign(HAlign_Fill)
-                    .VAlign(VAlign_Fill)
+            SNew(SHorizontalBox)
+            +SHorizontalBox::Slot()
+                .FillWidth(1.0)
                 [
-                    SNew(SEditableTextBox)
-                        .Font(IDetailLayoutBuilder::GetDetailFont())
-                        .Visibility(EVisibility::HitTestInvisible)
+                    // SNumericEntryBox doesn't show a background unless it has a value, so display a non-interactive one
+                    SNew(SOverlay)
+                        +SOverlay::Slot()
+                            .HAlign(HAlign_Fill)
+                            .VAlign(VAlign_Fill)
+                        [
+                            SNew(SEditableTextBox)
+                                .Font(IDetailLayoutBuilder::GetDetailFont())
+                                .Visibility(EVisibility::HitTestInvisible)
+                        ]
+                        +SOverlay::Slot()
+                            .HAlign(HAlign_Fill)
+                            .VAlign(VAlign_Fill)
+                        [
+                                SNew(SNumericEntryBox<int32>)
+                                    .Font(IDetailLayoutBuilder::GetDetailFont())
+                                    .AllowSpin(true)
+                                    .MinValue(0)
+                                    .MinSliderValue(0)
+                                    .UndeterminedString(INVTEXT("-"))
+                                    .Value(VariableProperty->HasMetaData(DisplayPriorityMeta) ? VariableProperty->GetIntMetaData(DisplayPriorityMeta) : TOptional<int32>{})
+                                    .OnValueCommitted_Lambda([this] (int32 Value, ETextCommit::Type CommitType)
+                                        {
+                                            FBPVariableDescription* VariableDescription = nullptr;
+                                            FProperty* VariableProperty = GetVariableProperty(VariableDescription);
+                                            if (VariableProperty == nullptr || VariableDescription == nullptr || CommitType == ETextCommit::OnCleared)
+                                                return;
+
+                                            UpdateMetaData(VariableProperty, VariableDescription, FString::FromInt(Value), DisplayPriorityMeta, TEXT("Set Display Priority"));
+                                        })
+                            ]
                 ]
-                +SOverlay::Slot()
-                    .HAlign(HAlign_Fill)
-                    .VAlign(VAlign_Fill)
+            +SHorizontalBox::Slot()
+                .AutoWidth()
+                .Padding(4, 2)
                 [
-                    SNew(SNumericEntryBox<int32>)
-                        .Font(IDetailLayoutBuilder::GetDetailFont())
-                        .AllowSpin(true)
-                        .MinValue(0)
-                        .MinSliderValue(0)
-                        .UndeterminedString(INVTEXT("-"))
-                        .Value(VariableProperty->HasMetaData(DisplayPriorityMeta) ? VariableProperty->GetIntMetaData(DisplayPriorityMeta) : TOptional<int32>{})
-                        .OnValueCommitted_Lambda([this] (int32 Value, ETextCommit::Type CommitType)
+                    SNew(SButton)
+                        .IsFocusable(false)
+                        .ToolTipText(INVTEXT("Remove display priority"))
+                        .ButtonStyle(FAppStyle::Get(), "SimpleButton")
+                        .ForegroundColor(FSlateColor(FColor::Red))
+                        .ContentPadding(0)
+                        .Visibility(VariableProperty->HasMetaData(DisplayPriorityMeta) ? EVisibility::Visible : EVisibility::Collapsed)
+                        .OnClicked_Lambda([this] ()
                             {
                                 FBPVariableDescription* VariableDescription = nullptr;
                                 FProperty* VariableProperty = GetVariableProperty(VariableDescription);
-                                if (VariableProperty == nullptr || VariableDescription == nullptr || CommitType == ETextCommit::OnCleared)
-                                    return;
+                                if (VariableProperty == nullptr || VariableDescription == nullptr)
+                                    return FReply::Unhandled();
+                                                        
+                                FScopedTransaction Transaction(FText::FromString(TEXT("Remove display priority")));
+                                WeakBlueprint->Modify();
 
-                                UpdateMetaData(VariableProperty, VariableDescription, FString::FromInt(Value), DisplayPriorityMeta, TEXT("Set Display Priority"));
+                                VariableDescription->RemoveMetaData(DisplayPriorityMeta);
+                                VariableProperty->RemoveMetaData(DisplayPriorityMeta);
+                                
+                                MarkBlueprintModifiedAndRefresh();
+
+                                return FReply::Handled();
                             })
-                ]
-        ]
-        .ExtensionContent()
-        [
-            SNew(SButton)
-                .IsFocusable(false)
-                .ToolTipText(INVTEXT("Remove display priority"))
-                .ButtonStyle(FAppStyle::Get(), "SimpleButton")
-                .ForegroundColor(FSlateColor(FColor::Red))
-                .ContentPadding(0)
-                .Visibility(VariableProperty->HasMetaData(DisplayPriorityMeta) ? EVisibility::Visible : EVisibility::Hidden)
-                .OnClicked_Lambda([this] ()
-                    {
-                        FBPVariableDescription* VariableDescription = nullptr;
-                        FProperty* VariableProperty = GetVariableProperty(VariableDescription);
-                        if (VariableProperty == nullptr || VariableDescription == nullptr)
-                            return FReply::Unhandled();
-                                                
-                        FScopedTransaction Transaction(FText::FromString(TEXT("Remove display priority")));
-                        WeakBlueprint->Modify();
-
-                        VariableDescription->RemoveMetaData(DisplayPriorityMeta);
-                        VariableProperty->RemoveMetaData(DisplayPriorityMeta);
-                        
-                        MarkBlueprintModifiedAndRefresh();
-
-                        return FReply::Handled();
-                    })
-                .Content()
-                [
-                    SNew(SImage)
-                        .Image(FAppStyle::GetBrush("Icons.Delete"))
-                        .ColorAndOpacity(FSlateColor::UseForeground())
+                        .Content()
+                        [
+                            SNew(SImage)
+                                .Image(FAppStyle::GetBrush("Icons.Delete"))
+                                .ColorAndOpacity(FSlateColor::UseForeground())
+                        ]
                 ]
         ];
 

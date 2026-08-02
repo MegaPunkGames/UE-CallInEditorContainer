@@ -57,7 +57,7 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
     DetailBuilder->EditCategory("Inputs").SetSortOrder(++MetadataSortOrder);
     DetailBuilder->EditCategory("Outputs").SetSortOrder(++MetadataSortOrder);
 
-    CIECCategory.AddCustomRow(FText::FromString(TEXT("CallInEditorContainer")))
+    CIECCategory.AddCustomRow(INVTEXT("CallInEditorContainer"))
         .CopyAction(FUIAction(FExecuteAction::CreateLambda([this] ()
             {
                 UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
@@ -81,18 +81,36 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
         [
             SNew(STextBlock)
                 .Font(IDetailLayoutBuilder::GetDetailFont())
-                .Text(FText::FromString(TEXT("Function Container")))
-                .ToolTipText(FText::FromString(TEXT("Container within which to put this function's button.")))
+                .Text(INVTEXT("Function Container"))
+                .ToolTipText(INVTEXT("Container within which to put this function's button."))
         ]
         .ValueContent()
         [
-            SNew(SComboBox<TSharedPtr<FContainerListItem>>)
-                .OptionsSource(&ContainerNames)
-                .InitiallySelectedItem(Selection)
-                .OnGenerateWidget_Lambda(GetItemWidget)
-                .OnSelectionChanged(this, &FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged)
+            SNew(SHorizontalBox)
+            +SHorizontalBox::Slot()
+                .FillWidth(1.0)
                 [
-                    GetItemWidget(Selection)
+                    SNew(SComboBox<TSharedPtr<FContainerListItem>>)
+                        .OptionsSource(&ContainerNames)
+                        .InitiallySelectedItem(Selection)
+                        .OnGenerateWidget_Lambda(GetItemWidget)
+                        .OnSelectionChanged(this, &FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged)
+                        [
+                            GetItemWidget(Selection)
+                        ]
+                ]
+            +SHorizontalBox::Slot()
+                .AutoWidth()
+                .Padding(4, 2)
+                [
+                    SNew(SImage)
+                        .Image(FAppStyle::GetBrush("Icons.Warning"))
+                        .ToolTipText(INVTEXT("Disable 'Call In Editor' to prevent duplicating the button in the details panel."))
+                        .Visibility_Lambda([this] ()
+                            {
+                                return HasConflictingCallInEditor() ? EVisibility::Visible : EVisibility::Collapsed;
+                            })
+                        .ColorAndOpacity(FSlateColor(FColor::Yellow))
                 ]
         ];
 }
@@ -146,6 +164,13 @@ TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildCon
     return Selection;
 }
 
+bool FCallInEditorContainerBPFunctionDetails::HasConflictingCallInEditor() const
+{
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
+
+    return FunctionNode != nullptr && FunctionNode->MetaData.bCallInEditor;
+}
+
 UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode() const
 {
     if (DetailBuilder == nullptr || !WeakBlueprint.IsValid())
@@ -171,7 +196,7 @@ UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode(
 
 void FCallInEditorContainerBPFunctionDetails::SetContainerValue(UK2Node_FunctionEntry* FunctionNode, const FString& Value)
 {
-    FScopedTransaction Transaction(FText::FromString(TEXT("Set Call In Editor Container")));
+    FScopedTransaction Transaction(INVTEXT("Set Call In Editor Container"));
     WeakBlueprint->Modify();
     FunctionNode->Modify();
 
