@@ -1,5 +1,7 @@
 @echo off
 
+setlocal enabledelayedexpansion
+
 set errorVersions=
 set versionFile=SupportedVersions.txt
 
@@ -18,12 +20,12 @@ for /F "eol=; tokens=1,2 delims=," %%i in (%versionFile%) do (
 		set earliestVersion=%%i
 	)
 
-	call BuildPackageUEVersion.bat %%i %1 -minimal
-	if %ERRORLEVEL% NEQ 0 (
+  call BuildPackageUEVersion.bat %%i %1 -minimal
+  if %ERRORLEVEL% NEQ 0 (
 		if "!errorVersions!"=="" (
 			set errorVersions=%%i
 		) else (
-			set errorVersions="%errorVersions%, %%i"
+			set errorVersions="!errorVersions!, %%i"
 		)
 		echo Failed with error=%ERRORLEVEL%.
 	)
