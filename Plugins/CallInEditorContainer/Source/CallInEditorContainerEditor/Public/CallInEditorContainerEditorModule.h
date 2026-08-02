@@ -16,8 +16,10 @@ public:
 
 private:
     void RegisterCustomPropertyTypeLayout(FName PropertyTypeName, const FOnGetPropertyTypeCustomizationInstance& PropertyTypeLayoutDelegate);
+    void RegisterVariableCustomization(FFieldClass* VariableClass, const FOnGetVariableCustomizationInstance& Delegate);
     void RegisterFunctionCustomization(UClass* FunctionClass, const FOnGetFunctionCustomizationInstance& Delegate);
 
     TSet<FName> RegisteredPropertyTypes;
+    TMap<FFieldClass*, FDelegateHandle> RegisteredVariableHandles;
     TMap<UClass*, FDelegateHandle> RegisteredFunctionHandles;
 };

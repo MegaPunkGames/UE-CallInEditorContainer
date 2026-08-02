@@ -19,8 +19,6 @@
 
 DEFINE_LOG_CATEGORY(LogCallInEditorContainer);
 
-#define LOCTEXT_NAMESPACE "CallInEditorContainerEditor"
-
 TSharedRef<IPropertyTypeCustomization> FCallInEditorContainerDetails::MakeInstance()
 {
     return MakeShareable(new FCallInEditorContainerDetails);
@@ -236,7 +234,7 @@ void FCallInEditorContainerEditConditionTrackerBuilder::GenerateChildContent(IDe
     if (bHidden)
         return;
 
-    ChildBuilder.AddCustomRow(LOCTEXT("", ""))
+    ChildBuilder.AddCustomRow(INVTEXT(""))
     [
         FCallInEditorContainerDetails::CreateFunctionListWrapBox(PropertyHandle, Selection)
     ];
@@ -268,5 +266,3 @@ void FCallInEditorContainerEditConditionTrackerBuilder::Tick(float DeltaTime)
 
     IDetailCustomNodeBuilder::Tick(DeltaTime);
 }
-
-#undef LOCTEXT_NAMESPACE

@@ -10,6 +10,7 @@
 #include "DetailWidgetRow.h"
 #include "K2Node_FunctionEntry.h"
 #include "CIECConstants.h"
+#include "Kismet2/BlueprintEditorUtils.h"
 
 TSharedPtr<IDetailCustomization> FCallInEditorContainerBPFunctionDetails::MakeInstance(TSharedPtr<IBlueprintEditor> BlueprintEditor)
 {
@@ -28,14 +29,8 @@ TSharedPtr<IDetailCustomization> FCallInEditorContainerBPFunctionDetails::MakeIn
 void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuilder& InDetailBuilder)
 {
     DetailBuilder = &InDetailBuilder;
-
-    TArray<TWeakObjectPtr<UObject>> EditedFunctions;
-    InDetailBuilder.GetObjectsBeingCustomized(EditedFunctions);
-    if (EditedFunctions.Num() != 1)
-        return;
-
-    UObject* EditedFunction = EditedFunctions[0].Get();
-    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode(EditedFunction);
+    
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
     if (FunctionNode == nullptr)
         return;
     
@@ -54,7 +49,13 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
             .ColorAndOpacity(ContainerListItem->GetRenderColor());
     };
 
+    // CIE Container section & metadata widget
     IDetailCategoryBuilder& CIECCategory = InDetailBuilder.EditCategory("CallInEditorContainer");
+    int32 MetadataSortOrder = DetailBuilder->EditCategory("Graph").GetSortOrder();
+    CIECCategory.SetSortOrder(++MetadataSortOrder);
+    DetailBuilder->EditCategory("Inputs").SetSortOrder(++MetadataSortOrder);
+    DetailBuilder->EditCategory("Outputs").SetSortOrder(++MetadataSortOrder);
+
     CIECCategory.AddCustomRow(FText::FromString(TEXT("CallInEditorContainer")))
         .NameContent()
         [
@@ -85,7 +86,7 @@ TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildCon
     ContainerNames.Add(NoContainerItem); // Default/None is always Index 0
         
     TSharedPtr<FContainerListItem> Selection;
-    const UClass* CurrentClass = Blueprint->GeneratedClass;
+    const UClass* CurrentClass = WeakBlueprint->GeneratedClass;
     while(CurrentClass != nullptr)
     {
         const FField* CurrentProperty = CurrentClass->ChildProperties;
@@ -125,9 +126,16 @@ TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildCon
     return Selection;
 }
 
-UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode(UObject* EditedFunction)
+UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode() const
 {
-    UEdGraph* FunctionGraph = Cast<UEdGraph>(EditedFunction);
+    if (DetailBuilder == nullptr || !WeakBlueprint.IsValid())
+        return nullptr;
+
+    TArray<TWeakObjectPtr<UEdGraph>> EditedFunctions = DetailBuilder->GetObjectsOfTypeBeingCustomized<UEdGraph>();
+    if (EditedFunctions.Num() != 1)
+        return nullptr;
+
+    UEdGraph* FunctionGraph = EditedFunctions[0].Get();
     if (FunctionGraph != nullptr)
     {
         for (UEdGraphNode* Node : FunctionGraph->Nodes)
@@ -141,19 +149,14 @@ UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode(
     return nullptr;
 }
 
-void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TSharedPtr<FContainerListItem> SelectedContainer, ESelectInfo::Type SelectInfo) const
+void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TSharedPtr<FContainerListItem> SelectedContainer, ESelectInfo::Type SelectInfo)
 {
-    if (DetailBuilder == nullptr)
-        return;
-
-    TArray<TWeakObjectPtr<UObject>> EditedFunctions;
-    DetailBuilder->GetObjectsBeingCustomized(EditedFunctions);
-    if (EditedFunctions.Num() != 1)
-        return;
-
-    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode(EditedFunctions[0].Get());
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
     if (FunctionNode == nullptr)
         return;
+
+    FScopedTransaction Transaction(FText::FromString(TEXT("Set Call In Editor Container")));
+    WeakBlueprint->Modify();
 
     if (SelectedContainer == ContainerNames[0])
     {
@@ -165,5 +168,7 @@ void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TShare
         FunctionNode->MetaData.SetMetaData(CallInEditorContainerMeta, SelectedContainer->ContainerName);
     }
 
+    FBlueprintEditorUtils::MarkBlueprintAsModified(WeakBlueprint.Get());
     DetailBuilder->ForceRefreshDetails();
+    DetailBuilder = nullptr;
 }

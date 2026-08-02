@@ -5,10 +5,10 @@
 #include "CallInEditorContainer.generated.h"
 
 /*
- * This class is just a details panel placeholder to overcome an Unreal bug where you cannot add action buttons
- * in a sub/nested category. Unreal has the unfortunate bug that it will create a new root category and duplicate all
- * properties in the details panel. This circumvents that bug by using a custom details panel in which we add the
- * desired UFUNCTION buttons.
+ * This class is a details panel container/placeholder to change display order, visibility, etc. of CallInEditorContainer functions.
+ * Within it's customization (See FCallInEditorContainerDetails), it will search for the flagged UFUNCTIONs to nest and set them up
+ * properly. This class is an editor helper so it voluntarily doesn't hold any data. Therefore, it is recommended to put within
+ * WITH_EDITORONLY_DATA preprocessor directives.
  */
 USTRUCT(BlueprintType)
 struct FCallInEditorContainer

@@ -25,20 +25,20 @@ public:
     static TSharedPtr<IDetailCustomization> MakeInstance(TSharedPtr<IBlueprintEditor> BlueprintEditor);
 
     FCallInEditorContainerBPFunctionDetails(const TWeakPtr<IBlueprintEditor>& InBlueprintEditor, TWeakObjectPtr<UBlueprint>&& InBlueprint) :
-        BlueprintEditor(InBlueprintEditor), Blueprint(MoveTemp(InBlueprint))
+        BlueprintEditor(InBlueprintEditor), WeakBlueprint(MoveTemp(InBlueprint))
     {   
     }
 
     virtual void CustomizeDetails(IDetailLayoutBuilder& InDetailBuilder) override;
 
 private:
-    static UK2Node_FunctionEntry* GetFunctionNode(UObject* EditedFunction);
+    UK2Node_FunctionEntry* GetFunctionNode() const;
     TSharedPtr<FContainerListItem> BuildContainerNamesList(const FString& CurrentContainerName);
 
-    void OnContainerSelectionChanged(TSharedPtr<FContainerListItem> ContainerName, ESelectInfo::Type SelectInfo) const;
+    void OnContainerSelectionChanged(TSharedPtr<FContainerListItem> ContainerName, ESelectInfo::Type SelectInfo);
 
     TWeakPtr<IBlueprintEditor> BlueprintEditor;
-    TWeakObjectPtr<UBlueprint> Blueprint;
+    TWeakObjectPtr<UBlueprint> WeakBlueprint;
     IDetailLayoutBuilder* DetailBuilder = nullptr;
     TArray<TSharedPtr<FContainerListItem>> ContainerNames = { MakeShared<FContainerListItem>(TEXT("None")) };
 };

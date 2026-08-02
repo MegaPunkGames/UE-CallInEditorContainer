@@ -32,6 +32,7 @@ public:
 #endif
 
 private:
+#if WITH_EDITORONLY_DATA
     // Basic tests
     UPROPERTY(VisibleAnywhere, Category="CIEContainer|SubCategory")
     FCallInEditorContainer MainContainer;
@@ -53,6 +54,7 @@ private:
     FCallInEditorContainer DefaultsContainer;
     UPROPERTY(VisibleInstanceOnly, Category="CIEContainer|Visibility")
     FCallInEditorContainer InstanceContainer;
+#endif
 
     UPROPERTY(EditAnywhere, Category="CIEContainer|Dynamic|EditCondition")
     bool bEditCondition;
@@ -89,6 +91,7 @@ private:
     UFUNCTION(meta=(CallInEditorContainer="DefaultsContainer"))
     void TestVisibleDefaults() const;
 
+    // This UFUNCTION demonstrates the original details placement bug for nested category functions.
     UFUNCTION(CallInEditor, Category="CIEContainer|BadDefaultBehaviour")
     void BadCallInEditor() const { }
 };
