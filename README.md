@@ -32,3 +32,6 @@ You then simply need to mark your UFUNCTIONs with the `meta=(CallInEditorContain
 
 Example:
 <img width="2267" height="762" alt="Capture d’écran 2026-06-14 111438" src="https://github.com/user-attachments/assets/2bbdccee-fe86-4397-8d37-924c7695d5cc" />
+
+## Special thanks
+Thanks to the authors of the [MDMetaDataEditor plugin](https://github.com/DoubleDeez/MDMetaDataEditor) for their work on blueprint metadata editing. Using their code as a reference was very useful in adding our own version so the plugin can be standalone in it's Blueprint support.

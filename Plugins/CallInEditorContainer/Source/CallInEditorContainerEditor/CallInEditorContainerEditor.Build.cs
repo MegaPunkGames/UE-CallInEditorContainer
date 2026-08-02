@@ -20,7 +20,8 @@ public class CallInEditorContainerEditor : ModuleRules
                 "EditorSubsystem",
                 "PropertyEditor",
                 "SlateCore",
-                "Slate"
+                "Slate",
+                "ApplicationCore"
             });
 
         PrivateDependencyModuleNames.AddRange(

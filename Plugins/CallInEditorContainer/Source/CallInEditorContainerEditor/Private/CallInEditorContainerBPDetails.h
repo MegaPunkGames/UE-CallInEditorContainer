@@ -22,7 +22,9 @@ public:
 private:
     FProperty* GetVariableProperty() const { FBPVariableDescription* _; return GetVariableProperty(_); }
     FProperty* GetVariableProperty(FBPVariableDescription*& OutVariableDescription) const;
-    void SetVisibilityFlag(FProperty* Property, FBPVariableDescription* VariableDescription, EPropertyFlags PropertyFlags, bool bSetFlag, const wchar_t* TransactionDescription);
+
+    void UpdateMetaData(FProperty* Property, FBPVariableDescription* Description, const FString& Value, FName MetaDataKey, const wchar_t* TransactionDescription);
+    void SetVisibilityFlag(FProperty* Property, FBPVariableDescription* Description, EPropertyFlags PropertyFlags, bool bSetFlag, const wchar_t* TransactionDescription);
     void MarkBlueprintModifiedAndRefresh();
 
     TWeakObjectPtr<UBlueprint> WeakBlueprint;

@@ -10,6 +10,7 @@
 #include "DetailWidgetRow.h"
 #include "K2Node_FunctionEntry.h"
 #include "CIECConstants.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "Kismet2/BlueprintEditorUtils.h"
 
 TSharedPtr<IDetailCustomization> FCallInEditorContainerBPFunctionDetails::MakeInstance(TSharedPtr<IBlueprintEditor> BlueprintEditor)
@@ -57,6 +58,25 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
     DetailBuilder->EditCategory("Outputs").SetSortOrder(++MetadataSortOrder);
 
     CIECCategory.AddCustomRow(FText::FromString(TEXT("CallInEditorContainer")))
+        .CopyAction(FUIAction(FExecuteAction::CreateLambda([this] ()
+            {
+                UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
+                if (FunctionNode == nullptr)
+                    return;
+
+                FString Value = FunctionNode->MetaData.GetMetaData(CallInEditorContainerMeta);
+                FPlatformApplicationMisc::ClipboardCopy(*Value);
+            })))
+        .PasteAction(FUIAction(FExecuteAction::CreateLambda([this] ()
+            {
+                UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
+                if (FunctionNode == nullptr)
+                    return;
+
+                FString Value;
+                FPlatformApplicationMisc::ClipboardPaste(Value);
+                SetContainerValue(FunctionNode, Value);
+            })))
         .NameContent()
         [
             SNew(STextBlock)
@@ -71,9 +91,9 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
                 .InitiallySelectedItem(Selection)
                 .OnGenerateWidget_Lambda(GetItemWidget)
                 .OnSelectionChanged(this, &FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged)
-                    [
-                        GetItemWidget(Selection)
-                    ]
+                [
+                    GetItemWidget(Selection)
+                ]
         ];
 }
 
@@ -149,26 +169,32 @@ UK2Node_FunctionEntry* FCallInEditorContainerBPFunctionDetails::GetFunctionNode(
     return nullptr;
 }
 
-void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TSharedPtr<FContainerListItem> SelectedContainer, ESelectInfo::Type SelectInfo)
+void FCallInEditorContainerBPFunctionDetails::SetContainerValue(UK2Node_FunctionEntry* FunctionNode, const FString& Value)
 {
-    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
-    if (FunctionNode == nullptr)
-        return;
-
     FScopedTransaction Transaction(FText::FromString(TEXT("Set Call In Editor Container")));
     WeakBlueprint->Modify();
+    FunctionNode->Modify();
 
-    if (SelectedContainer == ContainerNames[0])
+    if (Value.IsEmpty() || Value == ContainerNames[0]->ContainerName)
     {
         // None selected
         FunctionNode->MetaData.RemoveMetaData(CallInEditorContainerMeta);
     }
     else
     {
-        FunctionNode->MetaData.SetMetaData(CallInEditorContainerMeta, SelectedContainer->ContainerName);
+        FunctionNode->MetaData.SetMetaData(CallInEditorContainerMeta, Value);
     }
 
     FBlueprintEditorUtils::MarkBlueprintAsModified(WeakBlueprint.Get());
     DetailBuilder->ForceRefreshDetails();
     DetailBuilder = nullptr;
+}
+
+void FCallInEditorContainerBPFunctionDetails::OnContainerSelectionChanged(TSharedPtr<FContainerListItem> SelectedContainer, ESelectInfo::Type SelectInfo)
+{
+    UK2Node_FunctionEntry* FunctionNode = GetFunctionNode();
+    if (FunctionNode == nullptr)
+        return;
+
+    SetContainerValue(FunctionNode, SelectedContainer->ContainerName);
 }
