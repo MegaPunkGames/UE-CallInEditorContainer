@@ -7,13 +7,14 @@
 
 struct FContainerListItem
 {
-    FString ContainerName;
-    bool bIsValid = true;
-
+    FContainerListItem(const FString& InName, bool bInIsValid = true) : ContainerName(InName), bIsValid(bInIsValid) { }
     FSlateColor GetRenderColor() const
     {
         return FSlateColor(bIsValid ? FColor::White : FColor::Red);
     }
+
+    FString ContainerName;
+    bool bIsValid = true;
 };
 
 /**
@@ -42,5 +43,5 @@ private:
     TWeakPtr<IBlueprintEditor> BlueprintEditor;
     TWeakObjectPtr<UBlueprint> WeakBlueprint;
     IDetailLayoutBuilder* DetailBuilder = nullptr;
-    TArray<TSharedPtr<FContainerListItem>> ContainerNames = { MakeShared<FContainerListItem>(TEXT("None")) };
+    TArray<TSharedPtr<FContainerListItem>> ContainerNames;
 };

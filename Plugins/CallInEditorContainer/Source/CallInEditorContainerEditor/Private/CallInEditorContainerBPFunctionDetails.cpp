@@ -118,7 +118,7 @@ void FCallInEditorContainerBPFunctionDetails::CustomizeDetails(IDetailLayoutBuil
 TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildContainerNamesList(const FString& CurrentContainerName)
 {
     static const UScriptStruct* ContainerPropertyStruct = FCallInEditorContainer::StaticStruct();
-    TSharedPtr<FContainerListItem> NoContainerItem = MakeShared<FContainerListItem>(TEXT("[None]"), true);
+    TSharedPtr<FContainerListItem> NoContainerItem = MakeShared<FContainerListItem>(TEXT("[None]"));
 
     ContainerNames.Reset();
     ContainerNames.Add(NoContainerItem); // Default/None is always Index 0
@@ -156,7 +156,7 @@ TSharedPtr<FContainerListItem> FCallInEditorContainerBPFunctionDetails::BuildCon
     }
     else if (!Selection.IsValid())
     {
-        // We did not find our current value, add it to the list and select it. This can happen is a container was removed.
+        // We did not find our current value, add it to the list and select it. This can happen if a container was removed.
         Selection = MakeShared<FContainerListItem>(FString::Printf(TEXT("%s"), *CurrentContainerName), false);
         ContainerNames.Add(Selection);
     }

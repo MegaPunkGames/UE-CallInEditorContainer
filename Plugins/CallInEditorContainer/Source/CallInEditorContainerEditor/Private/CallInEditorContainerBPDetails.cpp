@@ -53,7 +53,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                 FPlatformApplicationMisc::ClipboardCopy(*Value);
             }));
         };
-    const auto MakePasteActionForMetaData = [this] (const FName& MetaDataKey, const wchar_t* TransactionDescription)
+    const auto MakePasteActionForMetaData = [this] (const FName& MetaDataKey, const FText& TransactionDescription)
         {
             return FUIAction(FExecuteAction::CreateLambda([this, MetaDataKey, TransactionDescription] ()
             {
@@ -95,7 +95,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                         if (VariableProperty == nullptr || VariableDescription == nullptr)
                             return;
                     
-                        SetVisibilityFlag(VariableProperty, VariableDescription, CPF_DisableEditOnTemplate, Value == ECheckBoxState::Checked, TEXT("Set Show on Defaults"));
+                        SetVisibilityFlag(VariableProperty, VariableDescription, CPF_DisableEditOnTemplate, Value == ECheckBoxState::Checked, INVTEXT("Set Show on Defaults"));
                     })
         ];
     VisibilityGroup.AddWidgetRow()
@@ -117,14 +117,14 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                         if (VariableProperty == nullptr || VariableDescription == nullptr)
                             return;
 
-                        SetVisibilityFlag(VariableProperty, VariableDescription, CPF_DisableEditOnInstance, Value == ECheckBoxState::Checked, TEXT("Set Show on Instances"));
+                        SetVisibilityFlag(VariableProperty, VariableDescription, CPF_DisableEditOnInstance, Value == ECheckBoxState::Checked, INVTEXT("Set Show on Instances"));
                     })
         ];
 
     // Display After
     CIECCategory.AddCustomRow(FText::FromString(TEXT("Display After")))
         .CopyAction(MakeCopyActionForMetaData(DisplayAfterMeta))
-        .PasteAction(MakePasteActionForMetaData(DisplayAfterMeta, TEXT("Set Display After")))
+        .PasteAction(MakePasteActionForMetaData(DisplayAfterMeta, INVTEXT("Set Display After")))
         .NameContent()
         [
             SNew(STextBlock)
@@ -143,7 +143,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                         if (VariableProperty == nullptr || VariableDescription == nullptr || CommitType == ETextCommit::OnCleared)
                             return;
 
-                        UpdateMetaData(VariableProperty, VariableDescription, Value.ToString(), DisplayAfterMeta, TEXT("Set Display After"));
+                        UpdateMetaData(VariableProperty, VariableDescription, Value.ToString(), DisplayAfterMeta, INVTEXT("Set Display After"));
                     })
                 .RevertTextOnEscape(true)
         ];
@@ -151,7 +151,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
     // Display Priority
     CIECCategory.AddCustomRow(FText::FromString(TEXT("Display Priority")))
         .CopyAction(MakeCopyActionForMetaData(DisplayPriorityMeta))
-        .PasteAction(MakePasteActionForMetaData(DisplayPriorityMeta, TEXT("Set Display Priority")))
+        .PasteAction(MakePasteActionForMetaData(DisplayPriorityMeta, INVTEXT("Set Display Priority")))
         .NameContent()
         [
             SNew(STextBlock)
@@ -193,7 +193,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                                             if (VariableProperty == nullptr || VariableDescription == nullptr || CommitType == ETextCommit::OnCleared)
                                                 return;
 
-                                            UpdateMetaData(VariableProperty, VariableDescription, FString::FromInt(Value), DisplayPriorityMeta, TEXT("Set Display Priority"));
+                                            UpdateMetaData(VariableProperty, VariableDescription, FString::FromInt(Value), DisplayPriorityMeta, INVTEXT("Set Display Priority"));
                                         })
                             ]
                 ]
@@ -237,7 +237,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
     // Edit Condition
     CIECCategory.AddCustomRow(FText::FromString(TEXT("Edit Condition")))
         .CopyAction(MakeCopyActionForMetaData(EditConditionMeta))
-        .PasteAction(MakePasteActionForMetaData(EditConditionMeta, TEXT("Set Edit Condition")))
+        .PasteAction(MakePasteActionForMetaData(EditConditionMeta, INVTEXT("Set Edit Condition")))
         .NameContent()
         [
             SNew(STextBlock)
@@ -257,7 +257,7 @@ void FCallInEditorContainerBPDetails::CustomizeDetails(IDetailLayoutBuilder& InD
                             return;
 
                         FString NewValue = Value.ToString();
-                        UpdateMetaData(VariableProperty, VariableDescription, Value.ToString(), EditConditionMeta, TEXT("Set Edit Condition"));
+                        UpdateMetaData(VariableProperty, VariableDescription, Value.ToString(), EditConditionMeta, INVTEXT("Set Edit Condition"));
                     })
                 .RevertTextOnEscape(true)
         ];
@@ -328,11 +328,11 @@ FProperty* FCallInEditorContainerBPDetails::GetVariableProperty(FBPVariableDescr
     return ResultProperty;
 }
 
-void FCallInEditorContainerBPDetails::UpdateMetaData(FProperty* Property, FBPVariableDescription* Description, const FString& Value, FName MetaDataKey, const wchar_t* TransactionDescription)
+void FCallInEditorContainerBPDetails::UpdateMetaData(FProperty* Property, FBPVariableDescription* Description, const FString& Value, FName MetaDataKey, const FText& TransactionDescription)
 {
     if (Value != Property->GetMetaData(MetaDataKey))
     {
-        FScopedTransaction Transaction(FText::FromString(TransactionDescription));
+        FScopedTransaction Transaction(TransactionDescription);
         WeakBlueprint->Modify();
         
         if (Value.IsEmpty())
@@ -350,9 +350,9 @@ void FCallInEditorContainerBPDetails::UpdateMetaData(FProperty* Property, FBPVar
     }
 }
 
-void FCallInEditorContainerBPDetails::SetVisibilityFlag(FProperty* Property, FBPVariableDescription* Description, EPropertyFlags PropertyFlags, bool bSetFlag, const wchar_t* TransactionDescription)
+void FCallInEditorContainerBPDetails::SetVisibilityFlag(FProperty* Property, FBPVariableDescription* Description, EPropertyFlags PropertyFlags, bool bSetFlag, const FText& TransactionDescription)
 {
-        FScopedTransaction Transaction(FText::FromString(TransactionDescription));
+        FScopedTransaction Transaction(TransactionDescription);
         WeakBlueprint->Modify();
 
         if (bSetFlag)
